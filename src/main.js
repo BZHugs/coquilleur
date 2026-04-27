@@ -1,7 +1,7 @@
 import "./styles.css";
 import { ARCHITECTURES } from "./architectures.js";
 import { compile, disassemble } from "./engine.js";
-import { escapeHtml } from "./format.js";
+import { escapeHtml, computeStats } from "./format.js";
 import { SHELLCODES } from "./shellcodes.js";
 
 const DEFAULT_BYTES =
@@ -13,6 +13,7 @@ app.innerHTML = `
   <main id="content">
     <header id="logo">
       <img src="/assets/coquillage.png" alt="Coquilleur" />
+      <button id="dark-toggle" type="button" aria-label="Basculer le theme sombre">🌙</button>
     </header>
 
     <p id="status" role="status"></p>
@@ -27,7 +28,8 @@ app.innerHTML = `
           <fieldset>
             ${renderArchRadios("compile-arch")}
           </fieldset>
-          <button type="submit">Encoquiller</button>
+          <button type="button" id="share-btn">Partager</button>
+          <button type="submit" class="btn-primary">Encoquiller</button>
         </div>
       </form>
 
@@ -40,7 +42,7 @@ app.innerHTML = `
           <fieldset>
             ${renderArchRadios("disasm-arch")}
           </fieldset>
-          <button type="submit">Decoquiller</button>
+          <button type="submit" class="btn-primary">Decoquiller</button>
         </div>
       </form>
     </section>
@@ -58,7 +60,26 @@ const errorEl = document.querySelector("#error");
 const resultEl = document.querySelector("#result");
 const codeEl = document.querySelector("#code");
 const bytecodesEl = document.querySelector("#bytecodes");
+const darkToggle = document.querySelector("#dark-toggle");
+const shareBtn = document.querySelector("#share-btn");
 
+// --- Dark mode ---
+const DARK_KEY = "coquilleur-dark";
+
+function applyDark(dark) {
+  document.documentElement.classList.toggle("dark", dark);
+  darkToggle.textContent = dark ? "☀️" : "🌙";
+}
+
+applyDark(localStorage.getItem(DARK_KEY) !== "0");
+
+darkToggle.addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  applyDark(dark);
+  localStorage.setItem(DARK_KEY, dark ? "1" : "0");
+});
+
+// --- Shellcode examples ---
 for (const [index, shellcode] of SHELLCODES.entries()) {
   const option = document.createElement("option");
   option.value = String(index);
@@ -68,10 +89,61 @@ for (const [index, shellcode] of SHELLCODES.entries()) {
 
 loadShellcode(0);
 
+// --- URL sharing ---
+function loadFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const asm = params.get("asm");
+  const arch = params.get("arch");
+  if (asm) {
+    try {
+      codeEl.value = decodeURIComponent(atob(asm));
+    } catch {
+      // ignore invalid params
+    }
+  }
+  if (arch && ARCHITECTURES[arch]) {
+    for (const radio of document.querySelectorAll('[name="compile-arch"]')) {
+      radio.checked = radio.value === arch;
+    }
+  }
+}
+
+loadFromUrl();
+
+shareBtn.addEventListener("click", async () => {
+  const arch = document.querySelector('[name="compile-arch"]:checked')?.value ?? "x86_64";
+  const params = new URLSearchParams();
+  params.set("asm", btoa(encodeURIComponent(codeEl.value)));
+  params.set("arch", arch);
+  const url = `${window.location.origin}${window.location.pathname}?${params}`;
+  await navigator.clipboard.writeText(url);
+  const original = shareBtn.textContent;
+  shareBtn.textContent = "Lien copie!";
+  setTimeout(() => {
+    shareBtn.textContent = original;
+  }, 1500);
+});
+
 shellcodesSelect.addEventListener("change", () => {
   loadShellcode(Number(shellcodesSelect.value));
 });
 
+// --- Keyboard shortcuts (Ctrl+Enter to submit) ---
+codeEl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.ctrlKey) {
+    event.preventDefault();
+    compileForm.requestSubmit();
+  }
+});
+
+bytecodesEl.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.ctrlKey) {
+    event.preventDefault();
+    disasmForm.requestSubmit();
+  }
+});
+
+// --- Form submissions ---
 compileForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   const data = new FormData(compileForm);
@@ -100,6 +172,7 @@ disasmForm.addEventListener("submit", async (event) => {
   });
 });
 
+// --- Helpers ---
 function renderArchRadios(name) {
   return Object.keys(ARCHITECTURES)
     .map(
@@ -124,15 +197,28 @@ function loadShellcode(index) {
 
 async function runAction(action) {
   errorEl.textContent = "";
-  statusEl.textContent = "Chargement des moteurs...";
+  statusEl.innerHTML = '<span class="spinner"></span>Chargement des moteurs...';
   try {
     await action();
-    statusEl.textContent = "";
+    statusEl.innerHTML = "";
     location.hash = "result";
   } catch (error) {
-    statusEl.textContent = "";
+    statusEl.innerHTML = "";
     errorEl.textContent = `Error: ${error.message ?? error}`;
   }
+}
+
+function setupCopyButton(id, text) {
+  const btn = resultEl.querySelector(`#${id}`);
+  if (!btn) return;
+  btn.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(text);
+    const original = btn.textContent;
+    btn.textContent = "Copie!";
+    setTimeout(() => {
+      btn.textContent = original;
+    }, 1500);
+  });
 }
 
 function renderResult(output) {
@@ -143,24 +229,44 @@ function renderResult(output) {
     ${renderDisasm(output.disasmRows)}
     ${output.graphSvg ? `<h2>Graphique:</h2><div id="graph-container" class="raw">${output.graphSvg}</div>` : ""}
   `;
-  const downloadButton = resultEl.querySelector("#download-bin");
-  if (downloadButton && output.bytescodes) {
-    downloadButton.addEventListener("click", () => downloadBinary(output.bytescodes.bytes));
+
+  if (output.bytescodes) {
+    const b = output.bytescodes;
+    setupCopyButton("copy-escaped", b.escapedRaw);
+    setupCopyButton("copy-array", `{${b.arrayRaw}}`);
+    setupCopyButton("copy-floats", b.floats);
+    setupCopyButton("copy-python", b.python);
+    setupCopyButton("copy-c", b.c);
+    resultEl.querySelector("#download-bin")?.addEventListener("click", () => downloadBinary(b.bytes));
   }
 }
 
+function renderStats(stats) {
+  const badPct = stats.total > 0 ? ((stats.badBytes / stats.total) * 100).toFixed(1) : "0.0";
+  return `<div class="stats">
+    <span>${stats.total} octet${stats.total !== 1 ? "s" : ""}</span>
+    <span class="${stats.badBytes > 0 ? "stat-bad" : ""}">${stats.badBytes} bad byte${stats.badBytes !== 1 ? "s" : ""} (${badPct}%)</span>
+    <span>${stats.uniqueBytes}/256 uniques</span>
+    <span>Entropie: ${stats.entropy} bits</span>
+  </div>`;
+}
+
 function renderCompile(bytescodes) {
+  const stats = computeStats(bytescodes.bytes);
   return `
     <h2>Code encoquille:</h2>
     <div class="raw">
-      <h3>Longueur du code encoquille:</h3>
-      <p>${bytescodes.size} octet${bytescodes.size > 1 ? "s" : ""}</p>
-      <h3>Chaine echappee:</h3>
+      ${renderStats(stats)}
+      <h3>Chaine echappee: <button class="copy-btn" id="copy-escaped" type="button">Copier</button></h3>
       <p>${bytescodes.escapedHtml}</p>
-      <h3>Tableau d'octet:</h3>
+      <h3>Tableau d'octet: <button class="copy-btn" id="copy-array" type="button">Copier</button></h3>
       <p>${bytescodes.arrayHtml}</p>
-      <h3>Tableau de flottant:</h3>
+      <h3>Tableau de flottant: <button class="copy-btn" id="copy-floats" type="button">Copier</button></h3>
       <p>${escapeHtml(bytescodes.floats)}</p>
+      <h3>Python: <button class="copy-btn" id="copy-python" type="button">Copier</button></h3>
+      <p>${escapeHtml(bytescodes.python)}</p>
+      <h3>C/C++: <button class="copy-btn" id="copy-c" type="button">Copier</button></h3>
+      <p>${escapeHtml(bytescodes.c)}</p>
       <button id="download-bin" type="button">Telecharger le fichier binaire</button>
     </div>
   `;
@@ -205,4 +311,3 @@ function downloadBinary(bytes) {
   anchor.click();
   URL.revokeObjectURL(url);
 }
-

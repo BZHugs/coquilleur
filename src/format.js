@@ -100,6 +100,24 @@ export function stripAsmComments(code) {
   return `${String(code ?? "")}\n`.replace(/;.+\n/g, "\n");
 }
 
+export function computeStats(bytes) {
+  const rawBytes = Array.from(bytes);
+  const n = rawBytes.length;
+  const freq = new Uint32Array(256);
+  for (const byte of rawBytes) freq[byte]++;
+  const badBytes = freq[0x00] + freq[0x0a];
+  const uniqueBytes = Array.from(freq).filter((c) => c > 0).length;
+  let entropy = 0;
+  if (n > 0) {
+    for (const count of freq) {
+      if (count === 0) continue;
+      const p = count / n;
+      entropy -= p * Math.log2(p);
+    }
+  }
+  return { total: n, badBytes, uniqueBytes, entropy: Math.round(entropy * 100) / 100 };
+}
+
 export function formatCompile(bytes) {
   const rawBytes = Array.from(bytes);
   const escapedRaw = bytesToEscaped(rawBytes);
@@ -132,6 +150,9 @@ export function formatCompile(bytes) {
     floats.push(view.getFloat64(0, true));
   }
 
+  const python = `b"${escapedRaw}"`;
+  const c = `unsigned char sc[] = { ${arrayRaw} };`;
+
   return {
     bytes: new Uint8Array(rawBytes),
     size: rawBytes.length,
@@ -140,6 +161,8 @@ export function formatCompile(bytes) {
     arrayRaw,
     arrayHtml,
     floats: `[${floats.join(", ")}]`,
+    python,
+    c,
   };
 }
 
