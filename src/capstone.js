@@ -11,7 +11,7 @@ let capstoneReady = null;
 async function ensureCapstone() {
   if (!capstoneReady) {
     capstoneReady = loadCapstoneRuntime({
-      locateFile: () => "/vendor/capstone.wasm",
+      locateFile: () => `${import.meta.env.BASE_URL}vendor/capstone.wasm`,
     });
   }
   await capstoneReady;

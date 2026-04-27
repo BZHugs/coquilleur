@@ -24,7 +24,7 @@ function loadScript(src) {
 
 async function ensureKeystone() {
   if (!keystoneReady) {
-    keystoneReady = loadScript("/vendor/keystone.min.js").then(() => {
+    keystoneReady = loadScript(`${import.meta.env.BASE_URL}vendor/keystone.min.js`).then(() => {
       if (!window.ks) {
         throw new Error("Keystone.js did not expose the expected global");
       }
