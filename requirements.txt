@@ -1,6 +1,0 @@
-gunicorn
-flask==2.3.1
-flask_table
-keystone-engine
-capstone==5.0.1
-r2pipe
