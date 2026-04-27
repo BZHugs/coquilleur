@@ -12,7 +12,7 @@ const app = document.querySelector("#app");
 app.innerHTML = `
   <main id="content">
     <header id="logo">
-      <img src="/assets/coquillage.png" alt="Coquilleur" />
+      <img src="${import.meta.env.BASE_URL}assets/coquillage.png" alt="Coquilleur" />
       <button id="dark-toggle" type="button" aria-label="Basculer le theme sombre">🌙</button>
     </header>
 
