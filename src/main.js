@@ -13,7 +13,7 @@ app.innerHTML = `
   <main id="content">
     <header id="logo">
       <img src="${import.meta.env.BASE_URL}assets/coquillage.png" alt="Coquilleur" />
-      <button id="dark-toggle" type="button" aria-label="Basculer le theme sombre">🌙</button>
+      <button id="dark-toggle" type="button" aria-label="Basculer le thème sombre">🌙</button>
     </header>
 
     <p id="status" role="status"></p>
@@ -42,7 +42,7 @@ app.innerHTML = `
           <fieldset>
             ${renderArchRadios("disasm-arch")}
           </fieldset>
-          <button type="submit" class="btn-primary">Decoquiller</button>
+          <button type="submit" class="btn-primary">Décoquiller</button>
         </div>
       </form>
     </section>
@@ -118,7 +118,7 @@ shareBtn.addEventListener("click", async () => {
   const url = `${window.location.origin}${window.location.pathname}?${params}`;
   await navigator.clipboard.writeText(url);
   const original = shareBtn.textContent;
-  shareBtn.textContent = "Lien copie!";
+  shareBtn.textContent = "Lien copié !";
   setTimeout(() => {
     shareBtn.textContent = original;
   }, 1500);
@@ -204,7 +204,7 @@ async function runAction(action) {
     location.hash = "result";
   } catch (error) {
     statusEl.innerHTML = "";
-    errorEl.textContent = `Error: ${error.message ?? error}`;
+    errorEl.textContent = `Erreur : ${error.message ?? error}`;
   }
 }
 
@@ -214,7 +214,7 @@ function setupCopyButton(id, text) {
   btn.addEventListener("click", async () => {
     await navigator.clipboard.writeText(text);
     const original = btn.textContent;
-    btn.textContent = "Copie!";
+    btn.textContent = "Copié !";
     setTimeout(() => {
       btn.textContent = original;
     }, 1500);
@@ -227,7 +227,7 @@ function renderResult(output) {
   resultEl.innerHTML = `
     ${compileHtml}
     ${renderDisasm(output.disasmRows)}
-    ${output.graphSvg ? `<h2>Graphique:</h2><div id="graph-container" class="raw">${output.graphSvg}</div>` : ""}
+    ${output.graphSvg ? `<h2>Graphique :</h2><div id="graph-container" class="raw">${output.graphSvg}</div>` : ""}
   `;
 
   if (output.bytescodes) {
@@ -245,8 +245,8 @@ function renderStats(stats) {
   const badPct = stats.total > 0 ? ((stats.badBytes / stats.total) * 100).toFixed(1) : "0.0";
   return `<div class="stats">
     <span>${stats.total} octet${stats.total !== 1 ? "s" : ""}</span>
-    <span class="${stats.badBytes > 0 ? "stat-bad" : ""}">${stats.badBytes} bad byte${stats.badBytes !== 1 ? "s" : ""} (${badPct}%)</span>
-    <span>${stats.uniqueBytes}/256 uniques</span>
+    <span class="${stats.badBytes > 0 ? "stat-bad" : ""}">${stats.badBytes} octet${stats.badBytes !== 1 ? "s" : ""} interdit${stats.badBytes !== 1 ? "s" : ""} (${badPct}%)</span>
+    <span>${stats.uniqueBytes}/256 octets uniques</span>
     <span>Entropie: ${stats.entropy} bits</span>
   </div>`;
 }
@@ -254,20 +254,20 @@ function renderStats(stats) {
 function renderCompile(bytescodes) {
   const stats = computeStats(bytescodes.bytes);
   return `
-    <h2>Code encoquille:</h2>
+    <h2>Code encoquillé :</h2>
     <div class="raw">
       ${renderStats(stats)}
-      <h3>Chaine echappee: <button class="copy-btn" id="copy-escaped" type="button">Copier</button></h3>
+      <h3>Chaîne échappée : <button class="copy-btn" id="copy-escaped" type="button">Copier</button></h3>
       <p>${bytescodes.escapedHtml}</p>
-      <h3>Tableau d'octet: <button class="copy-btn" id="copy-array" type="button">Copier</button></h3>
+      <h3>Tableau d’octets : <button class="copy-btn" id="copy-array" type="button">Copier</button></h3>
       <p>${bytescodes.arrayHtml}</p>
-      <h3>Tableau de flottant: <button class="copy-btn" id="copy-floats" type="button">Copier</button></h3>
+      <h3>Tableau de flottants : <button class="copy-btn" id="copy-floats" type="button">Copier</button></h3>
       <p>${escapeHtml(bytescodes.floats)}</p>
       <h3>Python: <button class="copy-btn" id="copy-python" type="button">Copier</button></h3>
       <p>${escapeHtml(bytescodes.python)}</p>
       <h3>C/C++: <button class="copy-btn" id="copy-c" type="button">Copier</button></h3>
       <p>${escapeHtml(bytescodes.c)}</p>
-      <button id="download-bin" type="button">Telecharger le fichier binaire</button>
+      <button id="download-bin" type="button">Télécharger le fichier binaire</button>
     </div>
   `;
 }
@@ -277,7 +277,7 @@ function renderDisasm(rows) {
     return "";
   }
   return `
-    <h2>Code decoquille:</h2>
+    <h2>Code décoquillé :</h2>
     <div id="disasm" class="raw">
       <table>
         <thead>

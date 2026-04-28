@@ -38,8 +38,7 @@ export const ARCHITECTURES = {
 export function getArchitecture(name) {
   const architecture = ARCHITECTURES[name];
   if (!architecture) {
-    throw new Error("Invalid arch");
+    throw new Error("architecture invalide");
   }
   return architecture;
 }
-

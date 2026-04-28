@@ -17,7 +17,7 @@ function loadScript(src) {
     script.src = src;
     script.async = true;
     script.onload = resolve;
-    script.onerror = () => reject(new Error(`unable to load ${src}`));
+    script.onerror = () => reject(new Error(`impossible de charger ${src}`));
     document.head.appendChild(script);
   });
 }
@@ -57,4 +57,3 @@ export async function assembleCode(code, archName, baseAddress) {
 
   return new Uint8Array(result.mc);
 }
-

@@ -20,16 +20,16 @@ export function escapeHtml(value) {
 export function parseBase(raw) {
   const value = String(raw ?? "").trim();
   if (!value) {
-    throw new Error("invalid base");
+    throw new Error("base invalide");
   }
   const base = value.toLowerCase().startsWith("0x")
     ? BigInt(value)
     : BigInt(`0x${value}`);
   if (base < 0n) {
-    throw new Error("No negative base please.");
+    throw new Error("la base ne peut pas être négative");
   }
   if (base > BigInt(Number.MAX_SAFE_INTEGER)) {
-    throw new Error("base is too large for browser disassembly");
+    throw new Error("la base est trop grande pour le désassemblage navigateur");
   }
   return base;
 }
@@ -56,7 +56,7 @@ export function bytesToEscaped(bytes) {
 export function parseBytecodes(raw) {
   const input = String(raw ?? "").trim();
   if (!input) {
-    throw new Error("no bytecodes");
+    throw new Error("aucun bytecode");
   }
   if (input.startsWith("0x")) {
     return parseBytecodes(pointerToEscaped(input.split(/\s+/)));
@@ -69,7 +69,7 @@ export function parseBytecodes(raw) {
     if (char === "\\" && next === "x") {
       const hex = input.slice(index + 2, index + 4);
       if (!/^[0-9a-f]{2}$/i.test(hex)) {
-        throw new Error(`invalid byte escape \\x${hex}`);
+        throw new Error(`séquence d’octet invalide \\x${hex}`);
       }
       bytes.push(Number.parseInt(hex, 16));
       index += 3;
@@ -188,4 +188,3 @@ export function disasmToAssembly(rows) {
   }
   return assembly.join("\r\n");
 }
-
